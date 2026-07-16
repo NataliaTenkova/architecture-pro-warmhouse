@@ -1,0 +1,111 @@
+@startuml containers
+!include <C4/C4_Container.puml>
+
+LAYOUT_WITH_LEGEND()
+
+Person(user, "Пользователь", "Управляет умным домом через веб-интерфейс или мобильное приложение")
+Person(user2, "Сотрудник компании", "Управляет каталогом устройств, заказами")
+
+System_Boundary(smart_home, "Умный дом (Smart Home)") {
+    
+    ' API Gateway
+    Container(gateway, "API Gateway", "Nginx/Kong", "Единая точка входа, маршрутизация, аутентификация")
+    
+    ' Микросервисы
+    Container(users, "Auth Service", "Go/Java/Python(FastApi)", "Аутентификация, JWT-токены, роли")
+    Container(catalog, "Catalog & Sales Service", "Go/Java/Python(FastApi,Django)", "Каталог устройств, склад, заказы, платежи")
+    Container(connection, "Connection Service", "Go/Java/Python(FastApi,Flask)", "Подключение устройств (QR-код)")
+    Container(scenarios, "Scenario Service", "Go/Java/Python(FastApi)", "Сценарии автоматизации, планировщик")
+    Container(telemetry, "Telemetry Service", "Go/Java/Python(FastApi)", "Сбор данных, хранение, анализ")
+    Container(integration, "Integration Service", "Go/Java", "Интеграция с устройствами партнеров")
+    Container(customer, "Customer Profile Service", "Go/Java/Python(FastApi,Flask)", "Профиль клиента, объекты, комнаты")
+    
+    ' Брокер сообщений
+    Container(broker, "Event Broker", "Kafka/RabbitMQ", "Асинхронное взаимодействие между сервисами")
+    
+    ' Базы данных
+    ContainerDb(db_users, "Users DB", "PostgreSQL")
+    ContainerDb(db_catalog, "Catalog & Sales DB", "PostgreSQL")
+    ContainerDb(db_connection, "Connection DB", "PostgreSQL")
+    ContainerDb(db_scenarios, "Scenarios DB", "PostgreSQL")
+    ContainerDb(db_telemetry, "Telemetry DB", "InfluxDB/TimescaleDB")
+    ContainerDb(db_integration, "Integration DB", "PostgreSQL")
+    ContainerDb(db_customer, "Customer Profile DB", "PostgreSQL")
+}
+
+' Внешние системы
+System_Ext(local_gateway, "Локальный шлюз", "Zigbee Coordinator\nMQTT Broker\nВ доме пользователя")
+System_Ext(partner_devices, "Устройства партнеров", "Zigbee/Z-Wave/MQTT\nPhilips Hue, Aqara, Yale")
+System_Ext(partner_cloud, "Облако партнера", "Xiaomi Cloud / Tuya\nPhilips Hue API")
+System_Ext(payment, "Платежная система", "Stripe / YooKassa")
+
+' === Взаимодействие пользователей ===
+Rel(user, gateway, "Запросы через веб/мобильное приложение", "HTTPS")
+Rel(user2, gateway, "Запросы через веб/мобильное приложение", "HTTPS")
+
+' === API Gateway → Auth Service (проверка токенов) ===
+Rel(gateway, users, "Проверяет JWT-токены для всех запросов", "REST API/Sync")
+Rel(gateway, users, "POST /auth/login\nPOST /auth/register\nPOST /auth/refresh\nPOST /auth/logout", "REST API/Sync")
+
+' === API Gateway → Другие сервисы ===
+Rel(gateway, catalog, "Маршрутизация запросов", "REST API/Sync")
+Rel(gateway, connection, "Маршрутизация запросов", "REST API/Sync")
+Rel(gateway, scenarios, "Маршрутизация запросов", "REST API/Sync")
+Rel(gateway, telemetry, "Маршрутизация запросов", "REST API/Sync")
+Rel(gateway, customer, "Маршрутизация запросов", "REST API/Sync")
+Rel(gateway, integration, "Маршрутизация запросов", "REST API/Sync")
+
+' === Проверка прав доступа (все сервисы → Auth Service) ===
+Rel(catalog, users, "Проверяет права при работе с заказами", "REST API/Sync")
+Rel(connection, users, "Проверяет права при регистрации устройств", "REST API/Sync")
+Rel(scenarios, users, "Проверяет права при работе со сценариями", "REST API/Sync")
+Rel(telemetry, users, "Проверяет права при запросе данных", "REST API/Sync")
+Rel(integration, users, "Проверяет права при отправке команд", "REST API/Sync")
+Rel(customer, users, "Проверяет права при работе с профилем", "REST API/Sync")
+
+' === Синхронные вызовы между сервисами ===
+
+' Catalog & Sales Service
+Rel(catalog, connection, "Активирует устройство после продажи", "REST API/Sync")
+Rel(catalog, payment, "Обработка платежей", "REST API/Sync")
+
+' Connection Service
+Rel(connection, customer, "Получает информацию о комнате", "REST API/Sync")
+Rel(connection, integration, "Запрашивает информацию об устройстве", "REST API/Sync")
+Rel(integration, connection, "Возвращает информацию об устройстве", "REST API/Sync")
+
+' Customer Profile Service
+Rel(customer, connection, "Проверяет наличие устройств в комнате", "REST API/Sync")
+
+' Scenario Service
+Rel(scenarios, integration, "Выполняет команду", "REST API/Sync")
+
+' === Интеграция с внешними системами - Локальный шлюз ===
+Rel(integration, local_gateway, "Управление/Запрос возможностей устройства", "WebSocket/gRPC/Sync")
+Rel(local_gateway, partner_devices, "Управление устройствами", "Zigbee/Z-Wave")
+Rel(partner_devices, local_gateway, "Отправка телеметрии (события)", "Zigbee/Z-Wave")
+Rel(local_gateway, integration, "Передача телеметрии/Ответ возможностей устройства", "WebSocket/gRPC")
+
+' === Интеграция с внешними системами - Cloud API ===
+Rel(integration, partner_cloud, "Управление по API производителя/Запрос возможностей устройства", "REST API/Sync")
+Rel(partner_cloud, integration, "Ответ от API производителя", "REST API/Sync")
+Rel(partner_cloud, partner_devices, "Устройства отправляют данные в облако", "HTTP")
+Rel(partner_devices, partner_cloud, "Отправка телеметрии/Ответ возможностей устройства", "HTTP")
+
+' === Асинхронное взаимодействие ===
+Rel(users, broker, "Публикация событий (user.registered)", "Async")
+Rel(connection, broker, "Публикация событий (device.provisioned)", "Async")
+Rel(integration, broker, "Публикация событий (telemetry.received, device.status.changed)", "Async")
+Rel(broker, scenarios, "Подписка на события", "Async")
+Rel(broker, telemetry, "Подписка на события", "Async")
+
+' === Взаимодействие с БД ===
+Rel(users, db_users, "Чтение/запись", "SQL")
+Rel(catalog, db_catalog, "Чтение/запись", "SQL")
+Rel(connection, db_connection, "Чтение/запись", "SQL")
+Rel(scenarios, db_scenarios, "Чтение/запись", "SQL")
+Rel(telemetry, db_telemetry, "Чтение/запись", "SQL/InfluxQL")
+Rel(integration, db_integration, "Чтение/запись", "SQL")
+Rel(customer, db_customer, "Чтение/запись", "SQL")
+
+@enduml

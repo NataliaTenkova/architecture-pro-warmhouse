@@ -1,0 +1,37 @@
+@startuml components_connection
+!include <C4/C4_Component.puml>
+
+LAYOUT_WITH_LEGEND()
+
+Container(connection, "Connection Service", "Go/Java/Python", "Подключение и регистрация устройств")
+
+' Компоненты внутри Connection Service
+System_Boundary(connection_service, "Сервис интеграции с устройствами партнеров") {
+    Component(registrar, "Device Registrar", "Go/Java/Python", "Обработка регистрации устройств")
+    Component(device_manager, "Device Manager", "Go/Java/Python", "Управление информацией об устройствах")
+    Component(repository, "Repository", "Go/Java/Python", "Работа с Connection DB")
+    Component(events, "Event Publisher", "Go/Java/Python", "Публикация событий в Event Broker")
+}
+' Внешние системы
+System_Ext(integration_service, "Integration Service", "Интеграция с устройствами партнеров")
+System_Ext(connection_db, "Connection DB", "PostgreSQL")
+System_Ext(event_broker, "Event Broker", "Kafka/RabbitMQ")
+System_Ext(api_gateway, "API Gateway", "Единая точка входа")
+System_Ext(customer_service, "Customer Profile Service", "Управление профилем, комнатами")
+
+' Взаимодействия внутри сервиса
+Rel(registrar, device_manager, "Проверяет существование устройства", "Sync")
+Rel(registrar, repository, "Сохраняет устройство", "Sync")
+Rel(device_manager, repository, "CRUD операции с устройствами", "Sync")
+Rel(registrar, events, "Публикует событие device.provisioned", "Async")
+Rel(events, event_broker, "Отправка событий", "Async")
+
+' Внешние связи
+Rel(api_gateway, registrar, "POST /devices/register\nGET /devices", "REST API/Sync")
+Rel(registrar, integration_service, "POST /devices/probe", "REST API/Sync")
+Rel(integration_service, registrar, "Возвращает информацию об устройстве", "REST API/Sync")
+Rel(registrar, customer_service, "Возвращает информацию об устройствах", "REST API/Sync")
+Rel(customer_service, registrar, "Возвращает информацию о комнатах GET /rooms", "REST API/Sync")
+Rel(repository, connection_db, "Чтение/запись", "SQL")
+
+@enduml

@@ -1,0 +1,82 @@
+@startuml components_integration
+!include <C4/C4_Component.puml>
+
+LAYOUT_WITH_LEGEND()
+
+Container(integration, "Integration Service", "Go/Java", "Интеграция с устройствами партнеров")
+' Компоненты внутри Integration Gateway
+System_Boundary(integration_service, "Сервис интеграции с устройствами партнеров") {
+    Component(router, "Device Router", "Go/Java", "Определяет способ подключения устройства")
+    Component(repository, "Repository", "Go/Java", "Работа с Integration DB")
+    Component(events, "Event Publisher", "Go/Java", "Публикация событий в Event Broker")
+    Component(poller, "Polling Scheduler", "Go/Java", "Планировщик опроса устройств (Cloud API)")
+
+    ' Адаптеры
+    Component(zigbee, "Zigbee Adapter", "Go/Java", "Управление через локальный шлюз")
+    Component(zwave, "Z-Wave Adapter", "Go/Java", "Управление через локальный шлюз")
+    Component(mqtt, "MQTT Adapter", "Go/Java", "Управление через локальный шлюз")
+    Component(xiaomi, "Xiaomi Adapter", "Go/Java", "Интеграция через Xiaomi Cloud API")
+    Component(tuya, "Tuya Adapter", "Go/Java", "Интеграция через Tuya Cloud API")
+    Component(philips, "Philips Hue Adapter", "Go/Java", "Интеграция через Philips Hue API")
+}
+
+' Внешние системы
+System_Ext(api, "API Gateway", "Единая точка входа")
+System_Ext(local_gateway, "Локальный шлюз", "Zigbee/Z-Wave/MQTT шлюз")
+System_Ext(xiaomi_cloud, "Xiaomi Cloud API", "Облачный API Xiaomi")
+System_Ext(tuya_cloud, "Tuya Cloud API", "Облачный API Tuya")
+System_Ext(philips_cloud, "Philips Hue API", "Облачный API Philips Hue")
+System_Ext(integration_db, "Integration DB", "PostgreSQL")
+System_Ext(event_broker, "Event Broker", "Kafka/RabbitMQ")
+System_Ext(connection, "Connection Service", "Go/Java/Python(FastApi,Flask)")
+
+' Взаимодействия внутри сервиса
+Rel(api, router, "Передает запрос", "Sync")
+Rel(router, repository, "Получает конфигурацию устройства", "Sync")
+
+Rel(router, zigbee, "Маршрутизирует команду", "Sync")
+Rel(router, zwave, "Маршрутизирует команду", "Sync")
+Rel(router, mqtt, "Маршрутизирует команду", "Sync")
+Rel(router, xiaomi, "Маршрутизирует команду", "Sync")
+Rel(router, tuya, "Маршрутизирует команду", "Sync")
+Rel(router, philips, "Маршрутизирует команду", "Sync")
+
+Rel(poller, xiaomi, "Опрашивает по расписанию", "Sync")
+Rel(poller, tuya, "Опрашивает по расписанию", "Sync")
+Rel(poller, philips, "Опрашивает по расписанию", "Sync")
+Rel(poller, repository, "Получает список устройств для опроса", "Sync")
+
+Rel(zigbee, events, "Публикация телеметрии (event-driven)", "Async")
+Rel(zwave, events, "Публикация телеметрии (event-driven)", "Async")
+Rel(mqtt, events, "Публикация телеметрии (event-driven)", "Async")
+Rel(xiaomi, events, "Публикация телеметрии (polling)", "Async")
+Rel(tuya, events, "Публикация телеметрии (polling)", "Async")
+Rel(philips, events, "Публикация телеметрии (polling)", "Async")
+
+Rel(zigbee, connection, "Возвращает возможности устройства", "Sync")
+Rel(zwave, connection, "Возвращает возможности устройства", "Sync")
+Rel(mqtt, connection, "Возвращает возможности устройства", "Sync")
+Rel(xiaomi, connection, "Возвращает возможности устройства", "Sync")
+Rel(tuya, connection, "Возвращает возможности устройства", "Sync")
+Rel(philips, connection, "Возвращает возможности устройства", "Sync")
+
+Rel(events, event_broker, "Отправка событий", "Async")
+
+' Внешние связи
+Rel(zigbee, local_gateway, "WebSocket/gRPC", "Sync")
+Rel(local_gateway, zigbee, "Возвращает статус выполнения", "WebSocket/gRPC/Async")
+Rel(zwave, local_gateway, "WebSocket/gRPC", "Sync")
+Rel(local_gateway, zwave, "Возвращает статус выполнения", "WebSocket/gRPC/Async")
+Rel(mqtt, local_gateway, "WebSocket/gRPC", "Sync")
+Rel(local_gateway, mqtt, "Возвращает статус выполнения", "WebSocket/gRPC/Async")
+
+Rel(xiaomi, xiaomi_cloud, "REST API (опрос)", "Sync")
+Rel(xiaomi_cloud, xiaomi, "Возвращает данные", "REST API/Sync")
+Rel(tuya, tuya_cloud, "REST API (опрос)", "Sync")
+Rel(tuya_cloud, tuya, "Возвращает данные", "REST API/Sync")
+Rel(philips, philips_cloud, "REST API (опрос)", "Sync")
+Rel(philips_cloud, philips, "Возвращает данные", "REST API/Sync")
+
+Rel(repository, integration_db, "Чтение/запись", "SQL")
+
+@enduml

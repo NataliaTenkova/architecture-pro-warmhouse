@@ -1,0 +1,39 @@
+@startuml components_scenario
+!include <C4/C4_Component.puml>
+
+LAYOUT_WITH_LEGEND()
+
+Container(scenario, "Scenario Service", "Go/Java", "Управление сценариями автоматизации")
+
+' Компоненты внутри Scenario Service
+System_Boundary(scenarioa_service, "Управление сценариями автоматизации") {
+    Component(scenario_manager, "Scenario Manager", "Go/Java", "CRUD операции со сценариями")
+    Component(trigger_engine, "Trigger Engine", "Go/Java", "Обработка триггеров (если-то)")
+    Component(action_executor, "Action Executor", "Go/Java", "Выполнение действий (команды на устройства)")
+    Component(scheduler, "Scheduler", "Go/Java", "Выполнение сценариев по расписанию")
+    Component(event_subscriber, "Event Subscriber", "Go/Java", "Подписка на события из Event Broker")
+    Component(repository, "Repository", "Go/Java", "Работа с Scenario DB")
+}
+
+' Внешние системы
+System_Ext(integration_service, "Integration Service", "Отправка команд на устройства")
+System_Ext(scenario_db, "Scenario DB", "PostgreSQL")
+System_Ext(event_broker, "Event Broker", "Kafka/RabbitMQ")
+System_Ext(api_gateway, "API Gateway", "Единая точка входа")
+
+' Взаимодействия внутри сервиса
+Rel(scenario_manager, repository, "CRUD операции со сценариями", "Sync")
+Rel(trigger_engine, repository, "Получает сценарии для проверки", "Sync")
+Rel(trigger_engine, action_executor, "Активирует выполнение действий", "Sync")
+Rel(scheduler, repository, "Получает сценарии с расписанием", "Sync")
+Rel(scheduler, action_executor, "Активирует выполнение действий", "Sync")
+Rel(event_subscriber, trigger_engine, "Передает событие для проверки", "Async")
+
+' Внешние связи
+Rel(api_gateway, scenario_manager, "GET /scenarios\nPOST /scenarios\nPUT /scenarios/:id\nDELETE /scenarios/:id\nPATCH /scenarios/:id/toggle", "REST API/Sync")
+Rel(event_broker, event_subscriber, "Получение событий\n(telemetry.received, device.status.changed)", "Async")
+Rel(action_executor, integration_service, "POST /devices/:id/command", "REST API/Sync")
+Rel(action_executor, integration_service, "GET /devices/:id/status", "REST API/Sync")
+Rel(repository, scenario_db, "Чтение/запись", "SQL")
+
+@enduml

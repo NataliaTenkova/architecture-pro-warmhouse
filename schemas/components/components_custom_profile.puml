@@ -1,0 +1,36 @@
+@startuml components_customer
+!include <C4/C4_Component.puml>
+
+LAYOUT_WITH_LEGEND()
+
+Container(customer, "Customer Profile Service", "Go/Java", "Управление профилем и объектами")
+
+' Компоненты внутри Customer Profile Service
+System_Boundary(сustomer_service, "Управление профилем и объектами") {
+    Component(profile_manager, "Profile Manager", "Go/Java", "Управление профилем пользователя")
+    Component(property_manager, "Property Manager", "Go/Java", "Управление объектами недвижимости")
+    Component(room_manager, "Room Manager", "Go/Java", "Управление комнатами")
+    Component(repository, "Repository", "Go/Java", "Работа с Customer DB")
+}
+
+' Внешние системы
+System_Ext(customer_db, "Customer DB", "PostgreSQL")
+System_Ext(api_gateway, "API Gateway", "Единая точка входа")
+System_Ext(connection_service, "Connection Service", "Регистрация устройств")
+
+' Взаимодействия внутри сервиса
+Rel(profile_manager, repository, "CRUD профиля", "Sync")
+Rel(property_manager, repository, "CRUD объектов", "Sync")
+Rel(room_manager, repository, "CRUD комнат", "Sync")
+Rel(property_manager, room_manager, "Получает комнаты объекта", "Sync")
+
+' Внешние связи
+Rel(api_gateway, profile_manager, "GET /profile\nPUT /profile", "REST API/Sync")
+Rel(api_gateway, property_manager, "GET /properties\nPOST /properties\nPUT /properties/:id\nDELETE /properties/:id", "REST API/Sync")
+Rel(api_gateway, room_manager, "GET /properties/:id/rooms\nPOST /rooms\nPUT /rooms/:id\nDELETE /rooms/:id", "REST API/Sync")
+' (проверка устройств перед удалением)
+Rel(room_manager, connection_service, "Возвращает информацию о комнатах", "REST API/Sync")
+Rel(connection_service, room_manager, "Возвращает количество устройств", "REST API/Sync")
+Rel(repository, customer_db, "Чтение/запись", "SQL")
+
+@enduml

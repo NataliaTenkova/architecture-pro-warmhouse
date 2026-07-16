@@ -1,0 +1,25 @@
+@startuml context
+!include <C4/C4_Context.puml>
+
+LAYOUT_WITH_LEGEND()
+
+' Персона
+Person(user, "Пользователь системы", "Управляет отоплением (status active/inactive)\nПросматривает температуру")
+Person(user2, "Специалист по подключению", "Управляет датчиками через веб-интерфейс")
+
+' Внешние системы
+System_Ext(sensor, "Внешние устройства\Датчики", "Возвращают данные по температуре")
+
+' Границы системы
+System_Boundary(smart_home, "Умный дом (Smart Home)") {
+    System(monolith, "Монолитное приложение", "Управление отоплением (PATCH status)\nМониторинг температуры (GET + external API)\nCRUD датчиков")
+}
+
+' Взаимодействия
+Rel(user, monolith, "Включает/выключает отопление\nПросматривает температуру", "REST API (HTTP/Sync)")
+Rel(user2, monolith, "Создает/обновляет/удаляет датчики", "REST API (HTTP/Sync)")
+Rel(monolith, sensor, "Запрашивает актуальную температуру\n(при GET /sensors или /sensors/:id)", "HTTP/Sync")
+Rel(user2, sensor, "Устанавливает устройства", "HTTP/Sync")
+
+
+@enduml

@@ -1,0 +1,337 @@
+@startuml er_diagram
+!include <C4/C4_Component.puml>
+
+title ER-диаграмма экосистемы умного дома
+
+' ============================================
+' AUTH SERVICE
+' ============================================
+package "Auth Service" {
+    entity "users" as users {
+        * id : SERIAL PK
+        --
+        * email : VARCHAR(255)
+        * password_hash : VARCHAR(255)
+        is_active : BOOLEAN
+        created_at : TIMESTAMP
+        updated_at : TIMESTAMP
+    }
+
+    entity "roles" as roles {
+        * id : SERIAL PK
+        --
+        * name : VARCHAR(50)
+        created_at : TIMESTAMP
+    }
+
+    entity "user_roles" as user_roles {
+        * id : SERIAL PK
+        --
+        user_id : INT FK
+        role_id : INT FK
+        created_at : TIMESTAMP
+    }
+
+    entity "refresh_tokens" as refresh_tokens {
+        * id : SERIAL PK
+        --
+        user_id : INT FK
+        * token : VARCHAR(255)
+        expires_at : TIMESTAMP
+        revoked : BOOLEAN
+        created_at : TIMESTAMP
+    }
+}
+
+' ============================================
+' CUSTOMER PROFILE SERVICE
+' ============================================
+package "Customer Profile Service" {
+    entity "profiles" as profiles {
+        * id : SERIAL PK
+        --
+        user_id : INT FK
+        first_name : VARCHAR(100)
+        last_name : VARCHAR(100)
+        email : VARCHAR(255)
+        phone : VARCHAR(20)
+        address : TEXT
+        created_at : TIMESTAMP
+        updated_at : TIMESTAMP
+    }
+
+    entity "properties" as properties {
+        * id : SERIAL PK
+        --
+        user_id : INT FK
+        name : VARCHAR(255)
+        type : VARCHAR(50)
+        address : TEXT
+        created_at : TIMESTAMP
+        updated_at : TIMESTAMP
+    }
+
+    entity "rooms" as rooms {
+        * id : SERIAL PK
+        --
+        property_id : INT FK
+        name : VARCHAR(255)
+        type : VARCHAR(50)
+        created_at : TIMESTAMP
+        updated_at : TIMESTAMP
+    }
+}
+
+' ============================================
+' CONNECTION SERVICE
+' ============================================
+package "Connection Service" {
+    entity "devices" as devices {
+        * id : SERIAL PK
+        --
+        user_id : INT FK
+        room_id : VARCHAR(255) FK
+        name : VARCHAR(255)
+        device_uid : VARCHAR(255)
+        device_type : VARCHAR(50)
+        manufacturer : VARCHAR(100)
+        model : VARCHAR(100)
+        capabilities : JSONB
+        telemetry_schema : JSONB
+        integration_device_id : INT
+        status : VARCHAR(20)
+        created_at : TIMESTAMP
+        updated_at : TIMESTAMP
+    }
+
+    entity "qr_codes" as qr_codes {
+        * id : SERIAL PK
+        --
+        * code : VARCHAR(255)
+        device_uid : VARCHAR(255)
+        status : VARCHAR(20)
+        created_at : TIMESTAMP
+        used_at : TIMESTAMP
+    }
+}
+
+' ============================================
+' CATALOG & SALES SERVICE
+' ============================================
+package "Catalog & Sales Service" {
+    entity "catalog_devices" as catalog_devices {
+        * id : SERIAL PK
+        --
+        name : VARCHAR(255)
+        description : TEXT
+        manufacturer : VARCHAR(100)
+        model : VARCHAR(100)
+        price : DECIMAL(10,2)
+        currency : VARCHAR(3)
+        image_url : TEXT
+        is_active : BOOLEAN
+        created_at : TIMESTAMP
+        updated_at : TIMESTAMP
+    }
+
+    entity "catalog_kits" as catalog_kits {
+        * id : SERIAL PK
+        --
+        name : VARCHAR(255)
+        description : TEXT
+        price : DECIMAL(10,2)
+        discount : DECIMAL(5,2)
+        is_active : BOOLEAN
+        created_at : TIMESTAMP
+        updated_at : TIMESTAMP
+    }
+
+    entity "kit_devices" as kit_devices {
+        * id : SERIAL PK
+        --
+        kit_id : INT FK
+        device_id : INT FK
+        quantity : INT
+        created_at : TIMESTAMP
+    }
+
+    entity "stock" as stock {
+        * id : SERIAL PK
+        --
+        device_id : INT FK
+        quantity : INT
+        reserved : INT
+        last_updated : TIMESTAMP
+    }
+
+    entity "orders" as orders {
+        * id : SERIAL PK
+        --
+        user_id : INT FK
+        status : VARCHAR(50)
+        total_amount : DECIMAL(10,2)
+        currency : VARCHAR(3)
+        created_at : TIMESTAMP
+        updated_at : TIMESTAMP
+    }
+
+    entity "order_items" as order_items {
+        * id : SERIAL PK
+        --
+        order_id : INT FK
+        device_id : INT FK
+        kit_id : INT FK
+        quantity : INT
+        price : DECIMAL(10,2)
+        created_at : TIMESTAMP
+    }
+
+    entity "payments" as payments {
+        * id : SERIAL PK
+        --
+        order_id : INT FK
+        external_id : VARCHAR(255)
+        amount : DECIMAL(10,2)
+        status : VARCHAR(50)
+        payment_method : VARCHAR(50)
+        created_at : TIMESTAMP
+        updated_at : TIMESTAMP
+    }
+}
+
+' ============================================
+' SCENARIO SERVICE
+' ============================================
+package "Scenario Service" {
+    entity "scenarios" as scenarios {
+        * id : SERIAL PK
+        --
+        user_id : INT FK
+        name : VARCHAR(255)
+        description : TEXT
+        is_active : BOOLEAN
+        created_at : TIMESTAMP
+        updated_at : TIMESTAMP
+    }
+
+    entity "triggers" as triggers {
+        * id : SERIAL PK
+        --
+        scenario_id : INT FK
+        trigger_type : VARCHAR(50)
+        event_type : VARCHAR(50)
+        event_filter : JSONB
+        schedule_cron : VARCHAR(100)
+        schedule_timezone : VARCHAR(50)
+        created_at : TIMESTAMP
+    }
+
+    entity "actions" as actions {
+        * id : SERIAL PK
+        --
+        scenario_id : INT FK
+        action_type : VARCHAR(50)
+        action_order : INT
+        target_device_id : VARCHAR(255)
+        command : VARCHAR(50)
+        command_params : JSONB
+        notification_type : VARCHAR(50)
+        notification_message : TEXT
+        created_at : TIMESTAMP
+    }
+}
+
+' ============================================
+' INTEGRATION SERVICE
+' ============================================
+package "Integration Service" {
+    entity "gateways" as gateways {
+        * id : SERIAL PK
+        --
+        serial_number : VARCHAR(50)
+        user_id : INT FK
+        name : VARCHAR(255)
+        status : VARCHAR(20)
+        last_seen : TIMESTAMP
+        ip_address : VARCHAR(45)
+        websocket_connection_id : VARCHAR(255)
+        created_at : TIMESTAMP
+        updated_at : TIMESTAMP
+    }
+
+    entity "integration_devices" as integration_devices {
+        * id : SERIAL PK
+        --
+        device_uid : VARCHAR(255)
+        internal_device_id : INT
+        connection_type : VARCHAR(50)
+        gateway_id : INT FK
+        protocol : VARCHAR(20)
+        local_address : VARCHAR(255)
+        partner : VARCHAR(50)
+        partner_device_id : VARCHAR(255)
+        partner_api_token : TEXT
+        poll_interval_seconds : INT
+        last_poll_at : TIMESTAMP
+        last_poll_value : JSONB
+        status : VARCHAR(20)
+        created_at : TIMESTAMP
+        updated_at : TIMESTAMP
+    }
+}
+
+' ============================================
+' TELEMETRY SERVICE (Time-Series DB)
+' ============================================
+package "Telemetry Service" {
+    entity "telemetry" as telemetry {
+        * timestamp : TIMESTAMP
+        --
+        device_id : VARCHAR(255)
+        device_type : VARCHAR(50)
+        location : VARCHAR(255)
+        field : VARCHAR(50)
+        value : FLOAT
+        unit : VARCHAR(20)
+    }
+}
+
+' ============================================
+' СВЯЗИ (Relationships)
+' ============================================
+
+' Auth Service
+users ||--o{ user_roles : "1 : N"
+roles ||--o{ user_roles : "1 : N"
+users ||--o{ refresh_tokens : "1 : N"
+
+' Customer Profile Service
+users ||--o{ profiles : "1 : 1"
+users ||--o{ properties : "1 : N"
+properties ||--o{ rooms : "1 : N"
+
+' Connection Service
+users ||--o{ devices : "1 : N"
+rooms ||--o{ devices : "1 : N"
+
+' Catalog & Sales Service
+catalog_kits ||--o{ kit_devices : "1 : N"
+catalog_devices ||--o{ kit_devices : "1 : N"
+catalog_devices ||--o{ stock : "1 : 1"
+users ||--o{ orders : "1 : N"
+orders ||--o{ order_items : "1 : N"
+catalog_devices ||--o{ order_items : "1 : N"
+catalog_kits ||--o{ order_items : "1 : N"
+orders ||--o{ payments : "1 : N"
+
+' Scenario Service
+users ||--o{ scenarios : "1 : N"
+scenarios ||--o{ triggers : "1 : N"
+scenarios ||--o{ actions : "1 : N"
+
+' Integration Service
+users ||--o{ gateways : "1 : N"
+gateways ||--o{ integration_devices : "1 : N"
+integration_devices ||--|| devices : "1 : 1"
+
+@enduml

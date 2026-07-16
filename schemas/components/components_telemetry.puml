@@ -1,0 +1,34 @@
+@startuml components_telemetry
+!include <C4/C4_Component.puml>
+
+LAYOUT_WITH_LEGEND()
+
+Container(telemetry, "Telemetry Service", "Go/Java", "Сбор и хранение телеметрии")
+
+' Компоненты внутри Telemetry Service
+System_Boundary(telemetry_service, "Сбор и хранение телеметрии") {
+    Component(event_subscriber, "Event Subscriber", "Go/Java", "Подписка на события из Event Broker")
+    Component(ingestion, "Data Ingestion", "Go/Java", "Прием и валидация данных")
+    Component(query_handler, "Query Handler", "Go/Java", "Обработка запросов на получение данных")
+    Component(aggregator, "Aggregator", "Go/Java", "Агрегация данных (минутные/часовые срезы)")
+    Component(repository, "Repository", "Go/Java", "Работа с Time-Series DB")
+}
+
+' Внешние системы
+System_Ext(event_broker, "Event Broker", "Kafka/RabbitMQ")
+System_Ext(telemetry_db, "Telemetry DB", "InfluxDB / TimescaleDB")
+System_Ext(api_gateway, "API Gateway", "Единая точка входа")
+
+' Взаимодействия внутри сервиса
+Rel(event_subscriber, ingestion, "Передает данные", "Async")
+Rel(ingestion, repository, "Сохраняет данные", "Sync")
+Rel(query_handler, repository, "Читает данные", "Sync")
+Rel(query_handler, aggregator, "Запрашивает агрегированные данные", "Sync")
+Rel(aggregator, repository, "Читает данные для агрегации", "Sync")
+
+' Внешние связи
+Rel(event_broker, event_subscriber, "Доставка событий\n(telemetry.received)", "Async")
+Rel(api_gateway, query_handler, "GET /devices/:id/latest\nGET /devices/:id/history\nGET /devices/:id/stats", "REST API/Sync")
+Rel(repository, telemetry_db, "Чтение/запись", "InfluxQL/SQL")
+
+@enduml
