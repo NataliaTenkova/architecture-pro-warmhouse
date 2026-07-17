@@ -1,0 +1,248 @@
+openapi: 3.0.3
+info:
+  title: Connection Service API
+  description: Сервис подключения и регистрации устройств
+  version: 1.0.0
+servers:
+  - url: http://localhost:8080/api/v1
+    description: Connection Service
+
+paths:
+  /devices/register:
+    post:
+      summary: Подключение нового устройства
+      tags:
+        - Devices
+      security:
+        - BearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - qr_code
+                - room_id
+              properties:
+                qr_code:
+                  type: string
+                  example: "ABC123"
+                room_id:
+                  type: string
+                  example: "room_456"
+                name:
+                  type: string
+                  description: "Название устройства (опционально, если не указано — генерируется автоматически)"
+                  example: "Лампочка в гостиной"
+      responses:
+        "201":
+          description: Устройство успешно подключено
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  id:
+                    type: string
+                    example: "dev_789"
+                  device_uid:
+                    type: string
+                    example: "PHILIPS_HUE_ABC123"
+                  type:
+                    type: string
+                    example: "light"
+                  manufacturer:
+                    type: string
+                    example: "Philips Hue"
+                  capabilities:
+                    type: array
+                    items:
+                      type: string
+                    example: ["turn_on", "turn_off", "set_brightness"]
+                  room_id:
+                    type: string
+                    example: "room_456"
+                  status:
+                    type: string
+                    example: "active"
+        "400":
+          description: Невалидный QR-код
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: Комната не найдена
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /devices:
+    get:
+      summary: Получение списка устройств пользователя
+      tags:
+        - Devices
+      security:
+        - BearerAuth: []
+      responses:
+        "200":
+          description: Список устройств
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  devices:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/Device"
+
+  /devices/{device_id}:
+    get:
+      summary: Получение информации об устройстве
+      tags:
+        - Devices
+      security:
+        - BearerAuth: []
+      parameters:
+        - name: device_id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Информация об устройстве
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Device"
+        "404":
+          description: Устройство не найдено
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+    delete:
+      summary: Удаление устройства
+      tags:
+        - Devices
+      security:
+        - BearerAuth: []
+      parameters:
+        - name: device_id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Устройство удалено
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                    example: "Device deleted successfully"
+        "404":
+          description: Устройство не найдено
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /devices/check:
+    get:
+      summary: Проверка устройств в комнате (для Customer Profile Service)
+      tags:
+        - Internal
+      parameters:
+        - name: room_id
+          in: query
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Результат проверки
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  room_id:
+                    type: string
+                    example: "room_456"
+                  has_devices:
+                    type: boolean
+                    example: true
+                  device_count:
+                    type: integer
+                    example: 3
+                  devices:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        id:
+                          type: string
+                          example: "dev_123"
+                        name:
+                          type: string
+                          example: "Лампочка в гостиной"
+
+components:
+  securitySchemes:
+    BearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+
+  schemas:
+    Device:
+      type: object
+      properties:
+        id:
+          type: string
+          example: "dev_789"
+        name:
+          type: string
+          example: "Лампочка в гостиной"
+        device_uid:
+          type: string
+          example: "PHILIPS_HUE_ABC123"
+        type:
+          type: string
+          example: "light"
+        manufacturer:
+          type: string
+          example: "Philips Hue"
+        capabilities:
+          type: array
+          items:
+            type: string
+          example: ["turn_on", "turn_off", "set_brightness"]
+        room:
+          type: string
+          example: "Гостиная"
+        status:
+          type: string
+          enum: ["active", "inactive"]
+        created_at:
+          type: string
+          format: date-time
+
+    ErrorResponse:
+      type: object
+      properties:
+        error:
+          type: string
+          example: "Invalid request data"
+        code:
+          type: integer
+          example: 400

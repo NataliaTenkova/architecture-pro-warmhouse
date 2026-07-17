@@ -12,6 +12,8 @@ package "Auth Service" {
         --
         * email : VARCHAR(255)
         * password_hash : VARCHAR(255)
+        * first_name : VARCHAR(100)
+        * last_name : VARCHAR(100)
         is_active : BOOLEAN
         created_at : TIMESTAMP
         updated_at : TIMESTAMP
@@ -51,9 +53,6 @@ package "Customer Profile Service" {
         * id : SERIAL PK
         --
         user_id : INT FK
-        first_name : VARCHAR(100)
-        last_name : VARCHAR(100)
-        email : VARCHAR(255)
         phone : VARCHAR(20)
         address : TEXT
         created_at : TIMESTAMP
@@ -63,7 +62,7 @@ package "Customer Profile Service" {
     entity "properties" as properties {
         * id : SERIAL PK
         --
-        user_id : INT FK
+        profile_id : INT FK
         name : VARCHAR(255)
         type : VARCHAR(50)
         address : TEXT
@@ -307,7 +306,7 @@ users ||--o{ refresh_tokens : "1 : N"
 
 ' Customer Profile Service
 users ||--o{ profiles : "1 : 1"
-users ||--o{ properties : "1 : N"
+profiles ||--o{ properties : "1 : N"
 properties ||--o{ rooms : "1 : N"
 
 ' Connection Service
