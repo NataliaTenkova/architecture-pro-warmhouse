@@ -1,3 +1,5 @@
 .DS_Store
 /out
 .env
+/.venv
+__pycache__

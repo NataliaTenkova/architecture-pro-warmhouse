@@ -7,14 +7,32 @@ services:
     environment:
       POSTGRES_USER: postgres
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
-      POSTGRES_DB: smarthome
     ports:
       - "5432:5432"
     volumes:
       - postgres_data:/var/lib/postgresql/data
-      - ./smart_home/init.sql:/docker-entrypoint-initdb.d/init.sql
+      - ./init.sql:/docker-entrypoint-initdb.d/init.sql
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - smarthome-network
+
+  telemetry-db:
+    image: timescale/timescaledb:latest-pg16
+    container_name: telemetry-db
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: telemetry_db
+    ports:
+      - "5433:5432"
+    volumes:
+      - telemetry_db_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d telemetry_db"]
       interval: 10s
       timeout: 5s
       retries: 5
@@ -50,9 +68,37 @@ services:
     restart: unless-stopped
     networks:
       - smarthome-network
+  
+  connection-service:
+    build:
+      context: ./connection-service
+      dockerfile: Dockerfile
+    container_name: connection-service
+    ports:
+      - "8082:8082"
+    environment:
+      DATABASE_URL: postgresql+asyncpg://postgres:${POSTGRES_PASSWORD}@postgres:5432/connection_db
+    networks:
+      - smarthome-network
+  
+  telemetry-service:
+    build:
+      context: ./telemetry-service
+      dockerfile: Dockerfile
+    container_name: telemetry-service
+    environment:
+      DATABASE_URL: postgresql+asyncpg://postgres:${POSTGRES_PASSWORD}@telemetry-db:5432/telemetry_db
+    ports:
+      - "8083:8083"
+    depends_on:
+      telemetry-db:
+        condition: service_healthy
+    networks:
+      - smarthome-network
 
 volumes:
   postgres_data:
+  telemetry_db_data:
 
 networks:
   smarthome-network:

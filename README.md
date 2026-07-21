@@ -83,25 +83,25 @@
 **Диаграмма компонентов (Components)**
 
 ```markdown
-![Диаграмма компонентов Auth Service](schemas/components/conponents_auth.png)
+![Диаграмма компонентов Auth Service](schemas/components/components_auth.png)
 ```
 ```markdown
-![Диаграмма компонентов Catalog & Sales Service](schemas/components/conponents_catalog.png)
+![Диаграмма компонентов Catalog & Sales Service](schemas/components/components_catalog.png)
 ```
 ```markdown
-![Диаграмма компонентов Connection Service](schemas/components/conponents_connection.png)
+![Диаграмма компонентов Connection Service](schemas/components/components_connection.png)
 ```
 ```markdown
-![Диаграмма компонентов Scenario Service](schemas/components/conponents_scenario.png)
+![Диаграмма компонентов Scenario Service](schemas/components/components_scenario.png)
 ```
 ```markdown
-![Диаграмма компонентов Telemetry Service](schemas/components/conponents_telemetry.png)
+![Диаграмма компонентов Telemetry Service](schemas/components/components_telemetry.png)
 ```
 ```markdown
-![Диаграмма компонентов Integration Service](schemas/components/conponents_integration.png)
+![Диаграмма компонентов Integration Service](schemas/components/components_integration.png)
 ```
 ```markdown
-![Диаграмма компонентов Customer Profile Service](schemas/components/conponents_custom_profile.png)
+![Диаграмма компонентов Customer Profile Service](schemas/components/components_custom_profile.png)
 ```
 
 **Диаграмма кода (Code)**
@@ -126,8 +126,8 @@
 
 ### 2. Документация API
 
-- [OpenAPI Auth Service](./schemas/api/auth_service_api.yml)
-- [OpenAPI Connection Service](./schemas/api/connection_service_api.yml)
+- [OpenAPI Auth Service](schemas/api/auth_service_api.yml)
+- [OpenAPI Connection Service](schemas/api/connection_service_api.yml)
 
 # Задание 5. Работа с docker и docker-compose
 

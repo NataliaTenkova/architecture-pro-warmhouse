@@ -92,25 +92,12 @@ package "Connection Service" {
         room_id : VARCHAR(255) FK
         name : VARCHAR(255)
         device_uid : VARCHAR(255)
-        device_type : VARCHAR(50)
-        manufacturer : VARCHAR(100)
-        model : VARCHAR(100)
         capabilities : JSONB
         telemetry_schema : JSONB
         integration_device_id : INT
         status : VARCHAR(20)
         created_at : TIMESTAMP
         updated_at : TIMESTAMP
-    }
-
-    entity "qr_codes" as qr_codes {
-        * id : SERIAL PK
-        --
-        * code : VARCHAR(255)
-        device_uid : VARCHAR(255)
-        status : VARCHAR(20)
-        created_at : TIMESTAMP
-        used_at : TIMESTAMP
     }
 }
 
@@ -122,12 +109,10 @@ package "Catalog & Sales Service" {
         * id : SERIAL PK
         --
         name : VARCHAR(255)
-        description : TEXT
+        device_type : VARCHAR(50)
         manufacturer : VARCHAR(100)
         model : VARCHAR(100)
         price : DECIMAL(10,2)
-        currency : VARCHAR(3)
-        image_url : TEXT
         is_active : BOOLEAN
         created_at : TIMESTAMP
         updated_at : TIMESTAMP
@@ -149,7 +134,7 @@ package "Catalog & Sales Service" {
         * id : SERIAL PK
         --
         kit_id : INT FK
-        device_id : INT FK
+        catalog_device_id : INT FK
         quantity : INT
         created_at : TIMESTAMP
     }
@@ -157,10 +142,14 @@ package "Catalog & Sales Service" {
     entity "stock" as stock {
         * id : SERIAL PK
         --
-        device_id : INT FK
-        quantity : INT
-        reserved : INT
-        last_updated : TIMESTAMP
+        catalog_device_id : INT FK
+        serial_number : VARCHAR(255) UNIQUE
+        device_uid : VARCHAR(255) UNIQUE
+        status : VARCHAR(20)      -- 'in_stock' → 'reserved' → 'sold'
+        qr_code : VARCHAR(255) UNIQUE
+        sold_at : TIMESTAMP
+        created_at : TIMESTAMP
+        updated_at : TIMESTAMP
     }
 
     entity "orders" as orders {
@@ -178,10 +167,9 @@ package "Catalog & Sales Service" {
         * id : SERIAL PK
         --
         order_id : INT FK
-        device_id : INT FK
-        kit_id : INT FK
+        stock_id : INT FK
         quantity : INT
-        price : DECIMAL(10,2)
+        price : DECIMAL(10,2) "цена на момент продажи"
         created_at : TIMESTAMP
     }
 
@@ -286,7 +274,7 @@ package "Telemetry Service" {
     entity "telemetry" as telemetry {
         * timestamp : TIMESTAMP
         --
-        device_id : VARCHAR(255)
+        device_uid : VARCHAR(255)
         device_type : VARCHAR(50)
         location : VARCHAR(255)
         field : VARCHAR(50)
@@ -312,15 +300,16 @@ properties ||--o{ rooms : "1 : N"
 ' Connection Service
 users ||--o{ devices : "1 : N"
 rooms ||--o{ devices : "1 : N"
+stock ||--|| devices : "1 : 1"
+devices ||--o{ telemetry : "1 : N"
 
 ' Catalog & Sales Service
 catalog_kits ||--o{ kit_devices : "1 : N"
 catalog_devices ||--o{ kit_devices : "1 : N"
-catalog_devices ||--o{ stock : "1 : 1"
+catalog_devices ||--o{ stock : "1 : N"
 users ||--o{ orders : "1 : N"
 orders ||--o{ order_items : "1 : N"
-catalog_devices ||--o{ order_items : "1 : N"
-catalog_kits ||--o{ order_items : "1 : N"
+stock  ||--|| order_items : "1 : 1"
 orders ||--o{ payments : "1 : N"
 
 ' Scenario Service
@@ -332,5 +321,6 @@ scenarios ||--o{ actions : "1 : N"
 users ||--o{ gateways : "1 : N"
 gateways ||--o{ integration_devices : "1 : N"
 integration_devices ||--|| devices : "1 : 1"
+
 
 @enduml

@@ -66,7 +66,6 @@ Rel(customer, users, "Проверяет права при работе с пр�
 ' === Синхронные вызовы между сервисами ===
 
 ' Catalog & Sales Service
-Rel(catalog, connection, "Активирует устройство после продажи", "REST API/Sync")
 Rel(catalog, payment, "Обработка платежей", "REST API/Sync")
 
 ' Connection Service
@@ -95,9 +94,11 @@ Rel(partner_devices, partner_cloud, "Отправка телеметрии/От�
 ' === Асинхронное взаимодействие ===
 Rel(users, broker, "Публикация событий (user.registered)", "Async")
 Rel(connection, broker, "Публикация событий (device.provisioned)", "Async")
+Rel(broker, connection, "Подписка на события", "Async")
 Rel(integration, broker, "Публикация событий (telemetry.received, device.status.changed)", "Async")
 Rel(broker, scenarios, "Подписка на события", "Async")
 Rel(broker, telemetry, "Подписка на события", "Async")
+Rel(catalog, broker, "Передача данных о продаже устройств", "Async")
 
 ' === Взаимодействие с БД ===
 Rel(users, db_users, "Чтение/запись", "SQL")

@@ -7,11 +7,11 @@ Container(telemetry, "Telemetry Service", "Go/Java", "Сбор и хранени
 
 ' Компоненты внутри Telemetry Service
 System_Boundary(telemetry_service, "Сбор и хранение телеметрии") {
-    Component(event_subscriber, "Event Subscriber", "Go/Java", "Подписка на события из Event Broker")
-    Component(ingestion, "Data Ingestion", "Go/Java", "Прием и валидация данных")
-    Component(query_handler, "Query Handler", "Go/Java", "Обработка запросов на получение данных")
-    Component(aggregator, "Aggregator", "Go/Java", "Агрегация данных (минутные/часовые срезы)")
-    Component(repository, "Repository", "Go/Java", "Работа с Time-Series DB")
+    Component(event_subscriber, "Event Subscriber", "Go/Java/Python", "Подписка на события из Event Broker")
+    Component(ingestion, "Data Ingestion", "Go/Java/Python", "Прием и валидация данных")
+    Component(query_handler, "Query Handler", "Go/Java/Python", "Обработка запросов на получение данных")
+    Component(aggregator, "Aggregator", "Go/Java/Python", "Агрегация данных (минутные/часовые срезы)")
+    Component(repository, "Repository", "Go/Java/Python", "Работа с Time-Series DB")
 }
 
 ' Внешние системы

@@ -1,4 +1,4 @@
-@startuml auth_classes_simple
+@startuml code_auth
 !include <C4/C4_Component.puml>
 
 LAYOUT_WITH_LEGEND()

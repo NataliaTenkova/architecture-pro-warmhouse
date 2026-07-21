@@ -12,12 +12,13 @@ System_Boundary(catalog_service, "Каталог, склад и продажи")
     Component(order_manager, "Order Manager", "Go/Java", "Управление заказами")
     Component(payment_manager, "Payment Manager", "Go/Java", "Интеграция с платежными системами")
     Component(repository, "Repository", "Go/Java", "Работа с Catalog DB")
+    Component(event_publisher, "Event Publisher", "Go/Java/Python", "Публикация событий в Event Broker")
 }
 
 ' Внешние системы
 System_Ext(catalog_db, "Catalog DB", "PostgreSQL")
 System_Ext(api_gateway, "API Gateway", "Единая точка входа")
-System_Ext(connection_service, "Connection Service", "Регистрация устройств")
+System_Ext(event_broker, "Event Broker", "Kafka/RabbitMQ")
 System_Ext(payment_system, "Платежная система", "Stripe / YooKassa")
 
 ' Взаимодействия внутри сервиса
@@ -25,13 +26,14 @@ Rel(catalog_manager, repository, "CRUD каталога", "Sync")
 Rel(stock_manager, repository, "Обновление наличия", "Sync")
 Rel(order_manager, stock_manager, "Проверяет наличие", "Sync")
 Rel(order_manager, payment_manager, "Инициирует платеж", "Sync")
+Rel(order_manager, event_publisher, "Передает событие о продаже", "Sync")
 Rel(order_manager, repository, "Сохраняет заказ", "Sync")
 Rel(payment_manager, repository, "Сохраняет платеж", "Sync")
 
 ' Внешние связи
 Rel(api_gateway, catalog_manager, "GET /catalog/devices\nGET /catalog/kits", "REST API/Sync")
 Rel(api_gateway, order_manager, "POST /orders\nGET /orders\nGET /orders/:id", "REST API/Sync")
-Rel(order_manager, connection_service, "POST /devices/activate\n{device_uid, user_id}", "REST API/Sync")
+Rel(event_publisher, event_broker, "Отправка событий", "Async"))
 Rel(payment_manager, payment_system, "Создание платежа\nПроверка статуса", "REST API/Sync")
 Rel(repository, catalog_db, "Чтение/запись", "SQL")
 
