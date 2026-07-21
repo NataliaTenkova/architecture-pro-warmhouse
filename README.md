@@ -65,9 +65,7 @@
 
 ### 5. Визуализация контекста системы — диаграмма С4
 
-```markdown
 ![Диаграмма контекста](schemas/context/context.png)
-```
 
 
 # Задание 2. Проектирование микросервисной архитектуры
@@ -76,45 +74,32 @@
 
 **Диаграмма контейнеров (Containers)**
 
-```markdown
 ![Диаграмма контейнеров](schemas/containers/containers.png)
-```
 
 **Диаграмма компонентов (Components)**
 
-```markdown
 ![Диаграмма компонентов Auth Service](schemas/components/components_auth.png)
-```
-```markdown
+
 ![Диаграмма компонентов Catalog & Sales Service](schemas/components/components_catalog.png)
-```
-```markdown
+
 ![Диаграмма компонентов Connection Service](schemas/components/components_connection.png)
-```
-```markdown
+
 ![Диаграмма компонентов Scenario Service](schemas/components/components_scenario.png)
-```
-```markdown
+
 ![Диаграмма компонентов Telemetry Service](schemas/components/components_telemetry.png)
-```
-```markdown
+
 ![Диаграмма компонентов Integration Service](schemas/components/components_integration.png)
-```
-```markdown
+
 ![Диаграмма компонентов Customer Profile Service](schemas/components/components_custom_profile.png)
-```
+
 
 **Диаграмма кода (Code)**
 
-```markdown
 ![Диаграмма кода Auth Service](schemas/code/code_auth.png)
-```
 
 # Задание 3. Разработка ER-диаграммы
 
-```markdown
 ![ER-диаграмма](schemas/er/er.png)
-```
 
 # Задание 4. Создание и документирование API
 
@@ -135,7 +120,9 @@
 
 1) сделать простое приложение temperature-api на любом удобном для вас языке программирования, которое при запросе /temperature?location= будет отдавать рандомное значение температуры.
 
+```markdown
 !Здесь формулировка задачи неточная: указан запрос /temperature?location=, но далее перечисление параметров Locations - название комнаты, sensorId - идентификатор названия комнаты (почему это ид названия комнаты, но названо sensorId? в go-приложении url := fmt.Sprintf("%s/temperature/%s", s.BaseURL, sensorID) вообще параметр не передается сенсора). Только после анализа кода smart_home стало ясно, что тут надо.
+```
 
 Locations - название комнаты, sensorId - идентификатор названия комнаты
 
