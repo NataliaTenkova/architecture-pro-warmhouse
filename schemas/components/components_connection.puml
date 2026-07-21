@@ -1,0 +1,41 @@
+@startuml components_connection
+!include <C4/C4_Component.puml>
+
+LAYOUT_WITH_LEGEND()
+
+Container(connection, "Connection Service", "Go/Java/Python", "Подключение и регистрация устройств")
+
+' Компоненты внутри Connection Service
+System_Boundary(connection_service, "Сервис интеграции с устройствами партнеров") {
+    Component(registrar, "Device Registrar", "Go/Java/Python", "- По QR-коду (пользователь)\n- По событию из брокера (продажа)")
+    Component(device_manager, "Device Manager", "Go/Java/Python", "Управление информацией об устройствах:\n- CRUD операции\n- Проверка прав доступа")
+    Component(repository, "Repository", "Go/Java/Python", "Работа с Connection DB")
+    Component(event_publisher, "Event Publisher", "Go/Java/Python", "Публикация событий в Event Broker")
+    Component(event_consumer, "Event Consumer", "Python",  "Подписка на события из Event Broker")
+}
+' Внешние системы
+System_Ext(integration_service, "Integration Service", "Интеграция с устройствами партнеров")
+System_Ext(connection_db, "Connection DB", "PostgreSQL")
+System_Ext(event_broker, "Event Broker", "Kafka/RabbitMQ")
+System_Ext(api_gateway, "API Gateway", "Единая точка входа")
+System_Ext(customer_service, "Customer Profile Service", "Управление профилем, комнатами")
+
+' Взаимодействия внутри сервиса
+Rel(registrar, device_manager, "Проверяет существование устройства", "Sync")
+Rel(registrar, repository, "Сохраняет устройство", "Sync")
+Rel(device_manager, repository, "CRUD операции с устройствами", "Sync")
+Rel(registrar, event_publisher, "Публикует события", "Async")
+Rel(event_consumer, registrar, "Передает событие для обработки", "Async")
+
+' Внешние связи
+Rel(api_gateway, registrar, "POST /devices/register (QR-код)", "REST API/Sync")
+Rel(api_gateway, device_manager, "GET /devices\nGET /devices/{id}\nPUT /devices/{id}\nDELETE /devices/{id}", "REST API/Sync")
+Rel(registrar, integration_service, "POST /devices/probe\n{device_uid}", "REST API/Sync")
+Rel(integration_service, registrar, "Возвращает информацию об устройстве", "REST API/Sync")
+Rel(registrar, customer_service, "GET /rooms/{room_id}", "REST API/Sync")
+Rel(customer_service, registrar, "Возвращает информацию о комнате", "REST API/Sync")
+Rel(event_broker, event_consumer, "Доставка событий", "Async")
+Rel(event_publisher, event_broker, "Отправка событий", "Async")
+Rel(repository, connection_db, "Чтение/запись", "SQL")
+
+@enduml

@@ -1,0 +1,36 @@
+@startuml components_auth
+!include <C4/C4_Component.puml>
+
+LAYOUT_WITH_LEGEND()
+
+Container(auth, "Auth Service", "Go/Java", "Аутентификация и авторизация")
+
+' Компоненты внутри Auth Service
+System_Boundary(auth_service, "Аутентификация и авторизация") {
+    Component(registration, "Registration", "Go/Java", "Регистрация пользователей")
+    Component(login, "Login", "Go/Java", "Аутентификация (логин/пароль)")
+    Component(token_manager, "Token Manager", "Go/Java", "Управление JWT-токенами")
+    Component(repository, "Repository", "Go/Java", "Работа с Auth DB")
+    Component(password_hasher, "Password Hasher", "Go/Java", "Хэширование паролей")
+}
+
+' Внешние системы
+System_Ext(auth_db, "Auth DB", "PostgreSQL")
+System_Ext(api_gateway, "API Gateway", "Единая точка входа")
+System_Ext(customer_service, "Customer Profile Service", "Управление профилем")
+
+' Взаимодействия внутри сервиса
+Rel(registration, password_hasher, "Хэширует пароль", "Sync")
+Rel(registration, repository, "Сохраняет пользователя", "Sync")
+Rel(login, password_hasher, "Проверяет пароль", "Sync")
+Rel(login, token_manager, "Запрашивает токены", "Sync")
+Rel(token_manager, repository, "Сохраняет refresh token", "Sync")
+
+' Внешние связи
+Rel(api_gateway, registration, "POST /auth/register", "REST API/Sync")
+Rel(api_gateway, login, "POST /auth/login", "REST API/Sync")
+Rel(api_gateway, token_manager, "POST /auth/refresh\nPOST /auth/logout", "REST API/Sync")
+Rel(registration, customer_service, "POST /customer/profile", "REST API/Sync")
+Rel(repository, auth_db, "Чтение/запись", "SQL")
+
+@enduml

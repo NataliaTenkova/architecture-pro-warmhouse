@@ -1,0 +1,74 @@
+@startuml code_auth
+!include <C4/C4_Component.puml>
+
+LAYOUT_WITH_LEGEND()
+
+title Диаграмма кода Auth Service
+
+class "AuthService" {
+  - userRepo : UserRepository
+  - tokenManager : TokenManager
+  - passwordHasher : PasswordHasher
+  - customerClient : CustomerProfileClient
+  --
+  + Register(request) : RegisterResponse
+  + Login(request) : LoginResponse
+  + Refresh(request) : RefreshResponse
+}
+
+class "UserRepository" {
+  - db : *sql.DB
+  --
+  + Save(user) : User
+  + FindByEmail(email) : User
+  + FindById(id) : User
+  + ExistsByEmail(email) : bool
+}
+
+class "TokenManager" {
+  - secretKey : string
+  - accessTTL : time.Duration
+  - refreshTTL : time.Duration
+  --
+  + GenerateAccessToken(user) : string
+  + GenerateRefreshToken(user) : string
+  + ValidateToken(token) : bool
+}
+
+class "PasswordHasher" {
+  + HashPassword(password) : string
+  + VerifyPassword(hash, password) : bool
+}
+
+class "CustomerProfileClient" {
+  - baseURL : string
+  --
+  + CreateProfile(userId, firstName, lastName) : Profile
+}
+
+class "User" {
+  - id : int
+  - email : string
+  - passwordHash : string
+  - isActive : bool
+  - roles : []Role
+}
+
+class "RefreshToken" {
+  - id : int
+  - userId : int
+  - token : string
+  - expiresAt : time.Time
+  - revoked : bool
+}
+
+' Связи
+AuthService --> UserRepository : "использует"
+AuthService --> TokenManager : "использует"
+AuthService --> PasswordHasher : "использует"
+AuthService --> CustomerProfileClient : "использует"
+
+UserRepository --> User : "CRUD"
+UserRepository --> RefreshToken : "CRUD"
+
+@enduml
